@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Inova | HCU · Tablero Dual de Planificación</title>
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f7;
+            font-family: 'Inter', sans-serif;
+            color: #1a2c3e;
+            padding: 2rem 1.5rem;
+        }
+
+        /* contenedor principal */
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* cada bloque de organización: vertical (uno arriba, otro abajo) */
+        .org-block {
+            margin-bottom: 3rem;
+            border-radius: 2rem;
+            background: #ffffff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s;
+            overflow: hidden;
+        }
+
+        .org-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 2rem;
+            background: #ffffff;
+            border-bottom: 4px solid;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        /* Colores distintivos: Inova (verde/azul fresco) y HCU (azul profundo) */
+        .org-block.inova .org-header {
+            border-bottom-color: #00a6b0;
+            background: linear-gradient(135deg, #f9fdfe 0%, #ffffff 100%);
+        }
+        .org-block.hcu .org-header {
+            border-bottom-color: #0b3b5f;
+            background: linear-gradient(135deg, #f4f9ff 0%, #ffffff 100%);
+        }
+
+        .org-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .org-title i {
+            font-size: 2.2rem;
+        }
+        .org-title h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .org-badge-mini {
+            background: #eef2fa;
+            padding: 0.3rem 1rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #2c5f7a;
+        }
+
+        .add-global-org {
+            background: none;
+            border: none;
+            background: #f0f4f9;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #1f5e7e;
+        }
+        .add-global-org:hover {
+            background: #00a6b0;
+            color: white;
+        }
+
+        /* Grid de días (horizontal dentro de cada organización) */
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+            padding: 1.5rem 1.8rem;
+            background: #fafcff;
+        }
+
+        /* Tarjeta día */
+        .day-card {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s;
+            border: 1px solid #e6edf4;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .day-header {
+            background: #ffffff;
+            padding: 0.9rem 1rem;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .day-name {
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: -0.2px;
+            background: linear-gradient(145deg, #1e4a6e, #2a6f8f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .add-idea-btn {
+            background: #f0f4fa;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 30px;
+            color: #00a6b0;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.1s;
+        }
+        .add-idea-btn:hover {
+            background: #00a6b0;
+            color: white;
+        }
+
+        .ideas-list {
+            padding: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            max-height: 450px;
+            overflow-y: auto;
+            min-height: 280px;
+        }
+
+        .idea-card {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #eef2f8;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.03);
+            transition: 0.15s;
+            cursor: grab;
+        }
+        .idea-card:active { cursor: grabbing; }
+        .idea-card:hover {
+            box-shadow: 0 10px 18px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .idea-content {
+            padding: 0.9rem;
+        }
+
+        .idea-text {
+            font-weight: 500;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            color: #1e2f3c;
+        }
+
+        .image-reference {
+            margin-top: 10px;
+            background: #f9fbfe;
+            border-radius: 16px;
+            padding: 6px;
+            text-align: center;
+        }
+
+        .idea-img {
+            max-width: 100%;
+            max-height: 130px;
+            border-radius: 14px;
+            object-fit: cover;
+        }
+
+        .no-img-placeholder {
+            color: #90aec9;
+            font-size: 0.7rem;
+            padding: 8px;
+        }
+
+        .idea-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 12px;
+            border-top: 1px solid #ecf3f9;
+            padding-top: 8px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #6c8dae;
+            padding: 4px 8px;
+            border-radius: 40px;
+            transition: 0.1s;
+        }
+        .action-btn:hover { background: #eef3fc; color: #0b3b5f; }
+        .delete-btn:hover { color: #e15554; }
+
+        .empty-ideas {
+            text-align: center;
+            color: #aac2d9;
+            font-size: 0.8rem;
+            padding: 1.2rem 0.3rem;
+        }
+
+        /* Modal General */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background: white;
+            max-width: 550px;
+            width: 90%;
+            border-radius: 32px;
+            padding: 1.8rem;
+            position: relative;
+        }
+        .modal-content h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #0b3b5f;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 20px;
+            border: 1px solid #cddfec;
+            font-family: 'Inter', sans-serif;
+        }
+        .img-preview {
+            margin-top: 8px;
+            max-width: 100%;
+            max-height: 120px;
+            border-radius: 14px;
+            display: none;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .btn-secondary {
+            background: #eef2f7;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-save {
+            background: #00a6b0;
+            color: white;
+        }
+        .close-modal {
+            position: absolute;
+            right: 20px;
+            top: 16px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #6b8aaa;
+        }
+        @media (max-width: 760px) {
+            body { padding: 1rem; }
+            .week-grid { padding: 1rem; gap: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- BLOQUE INOVA (arriba) -->
+    <div class="org-block inova" data-org="INOVA">
+        <div class="org-header">
+            <div class="org-title">
+                <i class="fas fa-lightbulb" style="color: #00a6b0;"></i>
+                <h2>INOVA · Laboratorio de Ideas</h2>
+                <div class="org-badge-mini"><i class="fas fa-sync-alt"></i> creatividad estratégica</div>
+            </div>
+            <button class="add-global-org" data-org="INOVA"><i class="fas fa-plus-circle"></i> Nueva idea + imagen</button>
+        </div>
+        <div class="week-grid" id="grid-inova"></div>
+    </div>
+
+    <!-- BLOQUE HCU (abajo) -->
+    <div class="org-block hcu" data-org="HCU">
+        <div class="org-header">
+            <div class="org-title">
+                <i class="fas fa-hospital-user" style="color: #0b3b5f;"></i>
+                <h2>HCU INTERNACIONAL · Healthcare Unit</h2>
+                <div class="org-badge-mini"><i class="fas fa-chart-line"></i> planificación clínica</div>
+            </div>
+            <button class="add-global-org" data-org="HCU"><i class="fas fa-plus-circle"></i> Nueva idea + imagen</button>
+        </div>
+        <div class="week-grid" id="grid-hcu"></div>
+    </div>
+    <footer><i class="fas fa-arrows-alt"></i> Arrastra tarjetas dentro del mismo día o hacia otro día de la MISMA organización · Cada idea puede llevar texto e imagen · Edición total</footer>
+</div>
+
+<!-- Modal universal -->
+<div id="ideaModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" id="closeModalBtn">&times;</span>
+        <h3 id="modalTitle">Agregar idea</h3>
+        <input type="hidden" id="currentOrg" value="">
+        <input type="hidden" id="currentDay" value="">
+        <input type="hidden" id="editingIdeaId" value="">
+        <div class="form-group">
+            <label><i class="fas fa-pen-fancy"></i> Texto / Descripción</label>
+            <textarea id="ideaDescription" rows="3" placeholder="Describe tu idea, concepto, referencias..."></textarea>
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-image"></i> URL imagen de referencia</label>
+            <input type="text" id="imageUrl" placeholder="https://...">
+            <button type="button" id="previewBtnModal" style="margin-top:6px; background:#eef2f7; border:none; border-radius:30px; padding:5px 12px; font-size:0.7rem;"><i class="fas fa-eye"></i> Vista previa</button>
+            <img id="previewImgModal" class="img-preview" alt="preview">
+        </div>
+        <div class="modal-buttons">
+            <button id="cancelModalBtn" class="btn-secondary">Cancelar</button>
+            <button id="saveIdeaBtn" class="btn-primary btn-save">Guardar idea</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================== DATA MODEL DUAL (INOVA / HCU) ========================
+    const ORGANIZATIONS = ["INOVA", "HCU"];
+    const DAYS = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+
+    // estructura: ideasDB[org][day] = array de ideas
+    let ideasDB = {
+        "INOVA": {
+            "LUNES": [],
+            "MARTES": [],
+            "MIÉRCOLES": [],
+            "JUEVES": [],
+            "VIERNES": [],
+            "SÁBADO": [],
+            "DOMINGO": []
+        },
+        "HCU": {
+            "LUNES": [],
+            "MARTES": [],
+            "MIÉRCOLES": [],
+            "JUEVES": [],
+            "VIERNES": [],
+            "SÁBADO": [],
+            "DOMINGO": []
+        }
+    };
+
+    // ---- EJEMPLOS INICIALES para demostración (vistosos) ----
+    function seedExamples() {
+        // INOVA ejemplos
+        ideasDB["INOVA"]["LUNES"] = [
+            { id: "in-lun1", text: "Design Sprint: nueva app de bienestar emocional", image: "https://picsum.photos/id/20/300/160", order: 0 },
+            { id: "in-lun2", text: "Referencia: interfaz gamificada para salud mental", image: "https://picsum.photos/id/26/300/160", order: 1 }
+        ];
+        ideasDB["INOVA"]["MARTES"] = [
+            { id: "in-mar1", text: "Brainstorming IA generativa para contenido educativo", image: "https://picsum.photos/id/96/300/160", order: 0 }
+        ];
+        ideasDB["INOVA"]["MIÉRCOLES"] = [
+            { id: "in-mie1", text: "Moodboard colores innovación + materiales", image: "https://picsum.photos/id/169/300/160", order: 0 }
+        ];
+        ideasDB["INOVA"]["JUEVES"] = [];
+        ideasDB["INOVA"]["VIERNES"] = [
+            { id: "in-vie1", text: "Prototipo low-fi: plataforma de colaboración", image: "https://picsum.photos/id/24/300/160", order: 0 }
+        ];
+        ideasDB["INOVA"]["SÁBADO"] = [];
+        ideasDB["INOVA"]["DOMINGO"] = [];
+
+        // HCU ejemplos
+        ideasDB["HCU"]["LUNES"] = [
+            { id: "hcu-lun1", text: "Optimización turnos médicos con IA (HCU)", image: "https://picsum.photos/id/48/300/160", order: 0 }
+        ];
+        ideasDB["HCU"]["MARTES"] = [
+            { id: "hcu-mar1", text: "Dashboard indicadores de urgencias", image: "https://picsum.photos/id/107/300/160", order: 0 }
+        ];
+        ideasDB["HCU"]["MIÉRCOLES"] = [
+            { id: "hcu-mie1", text: "Telemedicina: nueva interfaz para pacientes", image: "https://picsum.photos/id/177/300/160", order: 0 }
+        ];
+        ideasDB["HCU"]["JUEVES"] = [];
+        ideasDB["HCU"]["VIERNES"] = [
+            { id: "hcu-vie1", text: "Reporte semanal de calidad asistencial", image: "https://picsum.photos/id/180/300/160", order: 0 }
+        ];
+        ideasDB["HCU"]["SÁBADO"] = [];
+        ideasDB["HCU"]["DOMINGO"] = [];
+        
+        // asignar órdenes
+        for(let org of ORGANIZATIONS) {
+            for(let day of DAYS) {
+                if(ideasDB[org][day]) {
+                    ideasDB[org][day].forEach((item, idx) => item.order = idx);
+                }
+            }
+        }
+    }
+    seedExamples();
+
+    // Helper IDs
+    function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 8); }
+
+    // Renderizar toda la interfaz dual
+    function renderAll() {
+        renderOrgBoard("INOVA", "grid-inova");
+        renderOrgBoard("HCU", "grid-hcu");
+    }
+
+    function renderOrgBoard(org, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+        
+        DAYS.forEach(day => {
+            let ideas = ideasDB[org]?.[day] || [];
+            ideas = [...ideas].sort((a,b) => (a.order||0) - (b.order||0));
+            
+            const dayCard = document.createElement('div');
+            dayCard.className = 'day-card';
+            dayCard.setAttribute('data-org', org);
+            dayCard.setAttribute('data-day', day);
+            
+            const header = document.createElement('div');
+            header.className = 'day-header';
+            header.innerHTML = `
+                <div class="day-name"><i class="far fa-calendar-alt"></i> ${day}</div>
+                <button class="add-idea-btn" data-org="${org}" data-day="${day}"><i class="fas fa-plus"></i></button>
+            `;
+            
+            const ideasListDiv = document.createElement('div');
+            ideasListDiv.className = 'ideas-list';
+            ideasListDiv.id = `list-${org}-${day}`;
+            
+            if(ideas.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'empty-ideas';
+                emptyDiv.innerHTML = '<i class="far fa-sticky-note"></i> Sin ideas aún. Añade +';
+                ideasListDiv.appendChild(emptyDiv);
+            } else {
+                ideas.forEach(idea => {
+                    const ideaEl = createIdeaCard(idea, org, day);
+                    ideasListDiv.appendChild(ideaEl);
+                });
+            }
+            
+            dayCard.appendChild(header);
+            dayCard.appendChild(ideasListDiv);
+            container.appendChild(dayCard);
+            
+            // eventos botón +
+            const addBtn = header.querySelector('.add-idea-btn');
+            addBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openModal(org, day, null);
+            });
+            
+            // Drag & Drop dentro de esta organización (mismo ORG) 
+            setupDragDropForList(ideasListDiv, org, day);
+        });
+    }
+
+    function createIdeaCard(idea, org, day) {
+        const cardDiv = document.createElement('div');
+        cardDiv.className = 'idea-card';
+        cardDiv.setAttribute('data-id', idea.id);
+        cardDiv.setAttribute('data-org', org);
+        cardDiv.setAttribute('data-day', day);
+        cardDiv.setAttribute('draggable', 'true');
+        
+        const hasImage = idea.image && idea.image.trim() !== '';
+        cardDiv.innerHTML = `
+            <div class="idea-content">
+                <div class="idea-text">${escapeHtml(idea.text)}</div>
+                <div class="image-reference">
+                    ${hasImage ? `<img src="${escapeHtml(idea.image)}" class="idea-img" alt="ref" onerror="this.onerror=null;this.src='https://placehold.co/400x200?text=error+imagen';">` : `<div class="no-img-placeholder"><i class="fas fa-camera-slash"></i> Sin imagen adjunta</div>`}
+                </div>
+                <div class="idea-actions">
+                    <button class="action-btn edit-idea"><i class="fas fa-edit"></i> Editar</button>
+                    <button class="action-btn delete-btn"><i class="fas fa-trash-alt"></i> Eliminar</button>
+                </div>
+            </div>
+        `;
+        
+        const editBtn = cardDiv.querySelector('.edit-idea');
+        const deleteBtn = cardDiv.querySelector('.delete-btn');
+        editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openModal(org, day, idea);
+        });
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteIdea(org, day, idea.id);
+        });
+        
+        // dragstart / dragend
+        cardDiv.addEventListener('dragstart', handleDragStart);
+        cardDiv.addEventListener('dragend', handleDragEnd);
+        return cardDiv;
+    }
+    
+    let dragData = { org: null, day: null, id: null };
+    function handleDragStart(e) {
+        const card = e.target.closest('.idea-card');
+        if(!card) return;
+        const org = card.getAttribute('data-org');
+        const day = card.getAttribute('data-day');
+        const id = card.getAttribute('data-id');
+        if(!org || !day || !id) return;
+        dragData = { org, day, id };
+        e.dataTransfer.setData('text/plain', JSON.stringify(dragData));
+        e.dataTransfer.effectAllowed = 'move';
+    }
+    function handleDragEnd(e) { dragData = null; }
+    
+    function setupDragDropForList(container, org, dayTarget) {
+        container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+        container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if(!dragData) return;
+            const sourceOrg = dragData.org;
+            const sourceDay = dragData.day;
+            const ideaId = dragData.id;
+            const targetOrg = org;
+            const targetDay = dayTarget;
+            
+            // Solo se permite mover dentro de la misma organización (no mezclar INOVA con HCU)
+            if(sourceOrg !== targetOrg) {
+                alert("Solo puedes mover ideas dentro de la misma organización (INOVA o HCU). Usa edición para copiar ideas entre bloques.");
+                return;
+            }
+            
+            // Obtener listas origen y destino
+            let sourceIdeas = ideasDB[sourceOrg][sourceDay] || [];
+            const ideaIndex = sourceIdeas.findIndex(i => i.id === ideaId);
+            if(ideaIndex === -1) return;
+            const movedIdea = { ...sourceIdeas[ideaIndex] };
+            
+            // eliminar de origen
+            sourceIdeas.splice(ideaIndex, 1);
+            sourceIdeas.forEach((item, idx) => { item.order = idx; });
+            ideasDB[sourceOrg][sourceDay] = sourceIdeas;
+            
+            let targetIdeas = ideasDB[targetOrg][targetDay] || [];
+            // si es el mismo día y se reordena la posición donde se suelta
+            if(sourceDay === targetDay) {
+                // reordenación interna: calcular nueva posición según el nodo drop
+                const children = Array.from(container.querySelectorAll('.idea-card'));
+                let dropIndex = children.length;
+                const targetCard = e.target.closest('.idea-card');
+                if(targetCard) {
+                    const idx = children.findIndex(c => c === targetCard);
+                    if(idx !== -1) dropIndex = idx;
+                }
+                // reinsertar en el mismo array modificado (sourceIdeas ya sin el elemento)
+                const newTargetIdeas = [...sourceIdeas]; // sourceIdeas ya sin el elemento
+                newTargetIdeas.splice(dropIndex, 0, movedIdea);
+                newTargetIdeas.forEach((item, idx) => { item.order = idx; });
+                ideasDB[targetOrg][targetDay] = newTargetIdeas;
+            } else {
+                // mover a otro día
+                movedIdea.order = targetIdeas.length;
+                targetIdeas.push(movedIdea);
+                targetIdeas.forEach((item, idx) => { item.order = idx; });
+                ideasDB[targetOrg][targetDay] = targetIdeas;
+            }
+            renderAll();
+        });
+    }
+    
+    function deleteIdea(org, day, ideaId) {
+        if(!ideasDB[org]?.[day]) return;
+        let updated = ideasDB[org][day].filter(idea => idea.id !== ideaId);
+        updated.forEach((item, idx) => { item.order = idx; });
+        ideasDB[org][day] = updated;
+        renderAll();
+    }
+    
+    // ------ MODAL LOGIC ------
+    const modal = document.getElementById('ideaModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const ideaDesc = document.getElementById('ideaDescription');
+    const imageUrlInput = document.getElementById('imageUrl');
+    const previewImgModal = document.getElementById('previewImgModal');
+    const currentOrgField = document.getElementById('currentOrg');
+    const currentDayField = document.getElementById('currentDay');
+    const editingIdField = document.getElementById('editingIdeaId');
+    const previewModalBtn = document.getElementById('previewBtnModal');
+    
+    let currentModalOrg = null, currentModalDayVal = null, editingIdea = null;
+    
+    function openModal(org, day, ideaToEdit = null) {
+        currentModalOrg = org;
+        currentModalDayVal = day;
+        if(ideaToEdit) {
+            editingIdea = ideaToEdit;
+            modalTitle.innerText = `✏️ Editar idea · ${org} · ${day}`;
+            ideaDesc.value = ideaToEdit.text;
+            imageUrlInput.value = ideaToEdit.image || '';
+            editingIdField.value = ideaToEdit.id;
+            if(ideaToEdit.image && ideaToEdit.image.trim()) {
+                previewImgModal.src = ideaToEdit.image;
+                previewImgModal.style.display = 'block';
+            } else { previewImgModal.style.display = 'none'; }
+        } else {
+            editingIdea = null;
+            modalTitle.innerText = `✨ Nueva idea · ${org} · ${day}`;
+            ideaDesc.value = '';
+            imageUrlInput.value = '';
+            editingIdField.value = '';
+            previewImgModal.style.display = 'none';
+        }
+        currentOrgField.value = org;
+        currentDayField.value = day;
+        modal.style.display = 'flex';
+    }
+    
+    function closeModalFunc() {
+        modal.style.display = 'none';
+        editingIdea = null;
+        previewImgModal.style.display = 'none';
+        previewImgModal.src = '';
+    }
+    
+    function saveIdeaHandler() {
+        const org = currentOrgField.value;
+        const day = currentDayField.value;
+        const description = ideaDesc.value.trim();
+        if(!description) { alert("Escribe una descripción para la idea"); return; }
+        const image = imageUrlInput.value.trim();
+        const editingId = editingIdField.value;
+        
+        if(!ideasDB[org]) ideasDB[org] = {};
+        if(!ideasDB[org][day]) ideasDB[org][day] = [];
+        
+        if(editingId && editingIdea) {
+            const idx = ideasDB[org][day].findIndex(i => i.id === editingId);
+            if(idx !== -1) {
+                ideasDB[org][day][idx].text = description;
+                ideasDB[org][day][idx].image = image || '';
+            }
+        } else {
+            const newId = generateId();
+            const newOrder = ideasDB[org][day].length;
+            ideasDB[org][day].push({
+                id: newId,
+                text: description,
+                image: image || '',
+                order: newOrder
+            });
+        }
+        ideasDB[org][day].forEach((item, idx) => { item.order = idx; });
+        renderAll();
+        closeModalFunc();
+    }
+    
+    // Eventos modales
+    document.getElementById('saveIdeaBtn').addEventListener('click', saveIdeaHandler);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModalFunc);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModalFunc);
+    window.addEventListener('click', (e) => { if(e.target === modal) closeModalFunc(); });
+    previewModalBtn.addEventListener('click', () => {
+        const url = imageUrlInput.value.trim();
+        if(url) {
+            previewImgModal.src = url;
+            previewImgModal.style.display = 'block';
+            previewImgModal.onerror = () => { alert("Imagen no válida"); previewImgModal.style.display = 'none'; };
+        } else alert("Ingresa URL");
+    });
+    
+    // Botones globales por organización
+    document.querySelectorAll('.add-global-org').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const org = btn.getAttribute('data-org');
+            if(org === "INOVA") openModal("INOVA", "LUNES", null);
+            else if(org === "HCU") openModal("HCU", "LUNES", null);
+        });
+    });
+    
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    renderAll();
+</script>
+</body>
+</html>
